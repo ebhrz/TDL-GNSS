@@ -3,6 +3,9 @@
 ## News
 
 2026.12 — Compatibility with `pyrtklib` / `pyrtklib5` `v0.3.0` & `TASGNSS` `v0.1.6`
+
+**Major underlying stack upgrade (`pyrtklib` / `pyrtklib5` `v0.3.0` + `TASGNSS` `v0.1.6`)**: `TDL-GNSS` now runs on the completely rebuilt `pyrtklib` / `pyrtklib5` `v0.3.0` binding engine and `TASGNSS` `v0.1.6`. This major upgrade overhauls C/Python **memory safety** (eliminating raw pointer crashes, leaks, and epoch-cache `id()` reuse hazards) and introduces **brand-new zero-copy NumPy and explicit statistical weighting interfaces** (`tas.gogps_weight`, `wls_pnt_pos(..., weight=...)`). Legacy interfaces (`Arr1D*` / `.ptr`, `goGPSW`, and row-scale `w=`) are retained solely for backward compatibility with earlier scripts and trained neural network checkpoints.
+
 - Compatible with the zero-copy `pyrtklib` / `pyrtklib5` `v0.3.0` release and `TASGNSS` `v0.1.6` (set `rtklib=demo5` before running scripts to switch to the RTKLIB demo5 `v2.5.1` backend).
 - Fixed `baseline.py` goGPS weighting so statistical inverse-variance weights are applied once (`weight=tas.gogps_weight(...)` on `TASGNSS >= 0.1.6`, or `w=np.sqrt(tas.goGPSW(...))` on earlier versions), added configurable `"gogps_model"` (`"paper"` `a=20` default or `"matlab"` `a=30`), and skipped unconverged/rank-deficient epochs cleanly.
 
