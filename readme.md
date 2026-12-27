@@ -4,9 +4,10 @@
 
 2026.12 — Compatibility with `pyrtklib` / `pyrtklib5` `v0.3.0` & `TASGNSS` `v0.1.6`
 
-**Major underlying stack upgrade (`pyrtklib` / `pyrtklib5` `v0.3.0` + `TASGNSS` `v0.1.6`)**: `TDL-GNSS` now runs on the completely rebuilt `pyrtklib` / `pyrtklib5` `v0.3.0` binding engine and `TASGNSS` `v0.1.6`. This major upgrade overhauls C/Python **memory safety** (eliminating raw pointer crashes, leaks, and epoch-cache `id()` reuse hazards) and introduces **brand-new zero-copy NumPy and explicit statistical weighting interfaces** (`tas.gogps_weight`, `wls_pnt_pos(..., weight=...)`). Legacy interfaces (`Arr1D*` / `.ptr`, `goGPSW`, and row-scale `w=`) are retained solely for backward compatibility with earlier scripts and trained neural network checkpoints.
+**Major underlying stack upgrade (`pyrtklib` / `pyrtklib5` `v0.3.0` + `TASGNSS` `v0.1.6`)**: `TDL-GNSS` now runs on the completely rebuilt `pyrtklib` / `pyrtklib5` `v0.3.0` binding engine and `TASGNSS` `v0.1.6`. This major upgrade overhauls C/Python **memory safety** (eliminating raw pointer crashes, leaks, and epoch-cache `id()` reuse hazards), brings **first-class Windows path support** (Chinese / non-ASCII Unicode paths, `>260`-character long paths, `pathlib.Path`, and `/` or `\` wildcards), and introduces **brand-new zero-copy NumPy and explicit statistical weighting interfaces** (`tas.gogps_weight`, `wls_pnt_pos(..., weight=...)`). Legacy interfaces (`Arr1D*` / `.ptr`, `goGPSW`, and row-scale `w=`) are retained solely for backward compatibility with earlier scripts and trained neural network checkpoints.
 
 - Compatible with the zero-copy `pyrtklib` / `pyrtklib5` `v0.3.0` release and `TASGNSS` `v0.1.6` (set `rtklib=demo5` before running scripts to switch to the RTKLIB demo5 `v2.5.1` backend).
+- **Full Windows path support** via `pyrtklib` / `pyrtklib5` `0.3.0` and `TASGNSS` `v0.1.6`: forward slashes (`/`), backslashes (`\`), wildcard ephemeris patterns, Chinese / non-ASCII Unicode directories, and paths longer than `260` characters work out of the box on Windows.
 - Fixed `baseline.py` goGPS weighting so statistical inverse-variance weights are applied once (`weight=tas.gogps_weight(...)` on `TASGNSS >= 0.1.6`, or `w=np.sqrt(tas.goGPSW(...))` on earlier versions), added configurable `"gogps_model"` (`"paper"` `a=20` default or `"matlab"` `a=30`), and skipped unconverged/rank-deficient epochs cleanly.
 
 2025.09.15
@@ -218,7 +219,7 @@ Unlike custom datasets, you don’t need to specify `obs` and `gt` files. Just e
 
 3. **Training Epochs for Hybrid Network**: When training a hybrid network (bias and weight combined), use fewer epochs compared to training bias-only or weight-only networks. Training for too many epochs can lead to overfitting. For the KLT3 dataset, we recommend around 100 training epochs.
 
-4. **Windows Users**: With `pyrtklib >= 0.3.0` and `tasgnss >= 0.1.6`, forward slashes (`/`) in config paths are normalized automatically on Windows. Only if using legacy `pyrtklib <= 0.2.7` with `tasgnss <= 0.1.5`, replace forward slashes (`/`) with backslashes (`\\`) in wildcard ephemeris paths:
+4. **Windows Users**: With `pyrtklib >= 0.3.0` and `tasgnss >= 0.1.6`, Windows paths support forward slashes (`/`), Chinese / non-ASCII Unicode names, and extended paths (`>260` characters) natively without manual escaping. Only if using legacy `pyrtklib <= 0.2.7` with `tasgnss <= 0.1.5`, replace forward slashes (`/`) with backslashes (`\\`) in wildcard ephemeris paths:
    ```json
    {
       "obs":["data\\0610_KLT\\GEOP161D.21o"],
