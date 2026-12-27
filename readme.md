@@ -2,6 +2,10 @@
 
 ## News
 
+2026.12 — Compatibility with `pyrtklib` / `pyrtklib5` `v0.3.0` & `TASGNSS` `v0.1.6`
+- Compatible with the zero-copy `pyrtklib` / `pyrtklib5` `v0.3.0` release and `TASGNSS` `v0.1.6` (set `rtklib=demo5` before running scripts to switch to the RTKLIB demo5 `v2.5.1` backend).
+- Fixed `baseline.py` goGPS weighting so statistical inverse-variance weights are applied once (`weight=tas.gogps_weight(...)` on `TASGNSS >= 0.1.6`, or `w=np.sqrt(tas.goGPSW(...))` on earlier versions), added configurable `"gogps_model"` (`"paper"` `a=20` default or `"matlab"` `a=30`), and skipped unconverged/rank-deficient epochs cleanly.
+
 2025.09.15
 Our paper has been successfully published in *IEEE Transactions on Intelligent Transportation Systems*! To celebrate, we have released a major update that completely refactors the codebase. We built a common base library called [TASGNSS](https://github.com/PolyU-TASLAB/TASGNSS), which implements several useful GNSS functions. TDL-GNSS has been rebuilt using this package, and training speed is now **ten times (10x) faster** than before, thanks to a new caching mechanism. Additionally, we have adapted support for the KLT Dataset and user-built datasets. The older version is now **deprecated** — please update to the latest version. Don’t forget to cite our paper:
 
@@ -97,8 +101,8 @@ Then, use a configuration file to train and evaluate the model. Example configur
 
 Now, we use a preprocess to handle all the data related to positioning, which means we will not calculate them over and over again in the training.
 ```
-python3 preprocess config/train.json
-python3 preprocess config/test_klt1.json
+python3 preprocess.py config/train.json
+python3 preprocess.py config/test_klt1.json
 ```
 This will generate the preprocess.pkl files in the target folder.
 
@@ -116,7 +120,12 @@ python3 evaluate.py config/test_klt1.json [model_path]
 This runs evaluation. **Remember to run `preprocess` first for any new dataset.** The model path is optional — if omitted, the model specified in the config file will be used.
 
 ### *Baseline
-We still provide a baseline from GoGPS.
+The baseline defaults to the paper calibration (`a=20`). Set
+`"gogps_model": "matlab"` in the JSON configuration to use the legacy
+goGPS MATLAB combined SNR/elevation profile (`a=30`) with TASGNSS 0.1.6.
+Both use inverse variance once. Earlier TASGNSS releases support the paper
+profile through the existing `w` argument. Regenerate `preprocess.pkl` if
+it contains elevations computed from a failed initial position.
 ```
 python3 baseline.py config/test_klt1.json
 ```
@@ -206,7 +215,7 @@ Unlike custom datasets, you don’t need to specify `obs` and `gt` files. Just e
 
 3. **Training Epochs for Hybrid Network**: When training a hybrid network (bias and weight combined), use fewer epochs compared to training bias-only or weight-only networks. Training for too many epochs can lead to overfitting. For the KLT3 dataset, we recommend around 100 training epochs.
 
-4. **Windows Users**: If running on Windows, replace all forward slashes (`/`) with backslashes (`\\`) in the config file. For example:
+4. **Windows Users**: With `pyrtklib >= 0.3.0` and `tasgnss >= 0.1.6`, forward slashes (`/`) in config paths are normalized automatically on Windows. Only if using legacy `pyrtklib <= 0.2.7` with `tasgnss <= 0.1.5`, replace forward slashes (`/`) with backslashes (`\\`) in wildcard ephemeris paths:
    ```json
    {
       "obs":["data\\0610_KLT\\GEOP161D.21o"],

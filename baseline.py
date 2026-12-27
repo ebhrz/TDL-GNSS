@@ -42,6 +42,11 @@ result_path = conf['save_path']
 result_model_path = result_path+"/model"
 os.makedirs(result_model_path,exist_ok=True)
 DEVICE = conf.get('device', 'cpu')
+gogps_model = conf.get('gogps_model', 'paper')
+if gogps_model not in ('paper', 'matlab'):
+    raise ValueError("gogps_model must be 'paper' or 'matlab'")
+if gogps_model == 'matlab' and not hasattr(tas, 'gogps_weight'):
+    raise RuntimeError("The MATLAB profile requires TASGNSS with gogps_weight support")
 
 try:
     with open(result_path+"/preprocess.pkl",'rb') as f:
@@ -74,14 +79,18 @@ with torch.no_grad():
                 continue
             tas.cache_data[sol_id] = [p, p_t, None, None, gnss['data'], gnss['solve_data'], gnss['raw_data']]
 
-            SNR = torch.tensor(SNR, dtype=torch.float64).to(DEVICE).reshape(-1,1)
-            el = torch.tensor(el, dtype=torch.float64).to(DEVICE).reshape(-1,1)
-
-            in_data = torch.hstack([SNR,el])
-
-            weight = torch.tensor(tas.goGPSW(in_data))
-            
-            pos = tas.wls_pnt_pos(sol,None,use_cache=True,w = weight, enable_torch=True, device=DEVICE)['pos']
+            if hasattr(tas, 'gogps_weight'):
+                weighting = {'weight': tas.gogps_weight(SNR, el, model=gogps_model)}
+            else:
+                # Earlier TASGNSS accepts only row scales in w.
+                precision = tas.goGPSW(np.column_stack((SNR, el)))
+                weighting = {'w': np.sqrt(precision)}
+            result = tas.wls_pnt_pos(sol, None, use_cache=True,
+                                     enable_torch=True, device=DEVICE, **weighting)
+            if not result['status']:
+                t.write(f"Skipping epoch {i}: {result['msg']}")
+                continue
+            pos = result['pos']
             gt = sol['gt']
             enu = torch.hstack(p3d.ecef2enu(*pos[:3], gt[1], gt[2], gt[3]))+torch.tensor(gt[7:10]).to(DEVICE)
             err_2d = torch.norm(enu[:2])
@@ -92,6 +101,8 @@ with torch.no_grad():
 
     
 
+if not pos_errs:
+    raise RuntimeError("No valid goGPS baseline solutions")
 pos_errs = np.array(pos_errs)
 plt.plot(pos_errs[:,0])
 plt.savefig(result_path + "/pos_errs_2d_goGPS.png")
